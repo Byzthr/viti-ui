@@ -1,0 +1,154 @@
+/*
+ * Look "Azulejo": glazed Sevillian tiles. White glaze, cobalt blue, ochre and copper green, a
+ * faint tile grid under the page and titles framed like a street-name plaque. It only applies
+ * while <html> has data-style="azulejo" (see vUseLook); everything it does not set comes from
+ * style.css. Its rules beat style.css's by being more specific or by coming after it, so it is
+ * imported after it in main.ts.
+ */
+:root[data-style='azulejo'] {
+  /* Palette: the four glazes of a Seville tile. Dark cobalt for the ink, white glaze for the
+     page, cobalt for the accent, copper green for what is done and ochre for what is happening
+     now. */
+  --palette-ink: #13234a;
+  --palette-haze: #eef2f7;
+  --palette-iris: #1f4fb4;
+  --palette-mint: #2e7d57;
+  --palette-peach: #c97a12;
+
+  /* Base colors. */
+  --color-page: var(--palette-haze);
+  --color-surface: #ffffff;
+  --color-text: var(--palette-ink);
+  --color-primary: var(--palette-iris);
+  --color-primary-strong: color-mix(in srgb, var(--palette-iris) 75%, var(--palette-ink));
+  --color-danger: #c8312b;
+
+  /* Lines are painted in cobalt, not grey. */
+  --color-hover: color-mix(in srgb, var(--color-primary) 6%, var(--color-surface));
+  --color-border: color-mix(in srgb, var(--palette-iris) 24%, var(--color-surface));
+  --color-border-soft: color-mix(in srgb, var(--palette-iris) 13%, var(--color-surface));
+
+  /* The tile grid under the page: the grout and the motif painted on each tile. */
+  --tile-size: 56px;
+  --tile-grout: color-mix(in srgb, var(--palette-iris) 9%, transparent);
+  --tile-motif: color-mix(in srgb, var(--palette-iris) 7%, transparent);
+
+  /* Shape: the small, slightly softened corners of a fired tile. */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-pill: 999px;
+
+  /* Elevation: a thin cobalt edge, like the glaze's rim, and a short cool shadow. */
+  --shadow-soft:
+    0 0 0 1px var(--color-border-soft),
+    0 1px 2px color-mix(in srgb, var(--palette-ink) 8%, transparent);
+  --shadow-raised:
+    0 0 0 1px var(--color-border-soft),
+    0 2px 4px color-mix(in srgb, var(--palette-ink) 6%, transparent),
+    0 10px 24px color-mix(in srgb, var(--palette-ink) 10%, transparent);
+  --shadow-float:
+    0 0 0 1px var(--color-border),
+    0 4px 8px color-mix(in srgb, var(--palette-ink) 8%, transparent),
+    0 24px 48px color-mix(in srgb, var(--palette-ink) 20%, transparent);
+  --color-backdrop: color-mix(in srgb, var(--palette-ink) 45%, transparent);
+
+  /* Type: Segoe for the text; titles in Constantia, whose chiselled serifs recall the letters
+     painted on street-name tiles. */
+  --font-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --font-display: Constantia, 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+  --font-mono: 'Cascadia Code', ui-monospace, Consolas, monospace;
+
+  /* Space between wishlist columns, between stacked sections and above the footer. */
+  --section-gap: 1.5rem;
+}
+
+/* The same tiles at night: dark cobalt glaze, the glazes lightened so they read on it. */
+:root[data-style='azulejo'][data-theme='dark'] {
+  --palette-mint: #5cc28f;
+  --palette-peach: #f0a540;
+
+  --color-page: #0e1730;
+  --color-surface: #16223f;
+  --color-text: #e6edf8;
+  --color-primary: #86a8ff;
+  --color-primary-strong: color-mix(in srgb, #86a8ff 70%, white);
+  --color-on-primary: #0e1730;
+  --color-danger: #f0605a;
+
+  --color-hover: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface));
+  --color-border: color-mix(in srgb, var(--color-primary) 24%, var(--color-surface));
+  --color-border-soft: color-mix(in srgb, var(--color-primary) 13%, var(--color-surface));
+  --tile-grout: color-mix(in srgb, var(--color-primary) 7%, transparent);
+  --tile-motif: color-mix(in srgb, var(--color-primary) 6%, transparent);
+  --sidebar-active-glow: color-mix(in srgb, black 30%, transparent);
+  --sidebar-shadow: color-mix(in srgb, black 50%, transparent);
+  --console-bg: #0a1124;
+  --console-bar: #0e1730;
+
+  --shadow-soft: 0 0 0 1px var(--color-border-soft), 0 1px 2px color-mix(in srgb, black 30%, transparent);
+  --shadow-raised:
+    0 0 0 1px var(--color-border-soft),
+    0 2px 4px color-mix(in srgb, black 25%, transparent),
+    0 10px 24px color-mix(in srgb, black 35%, transparent);
+  --shadow-float:
+    0 0 0 1px var(--color-border),
+    0 4px 8px color-mix(in srgb, black 30%, transparent),
+    0 24px 48px color-mix(in srgb, black 55%, transparent);
+  --color-backdrop: color-mix(in srgb, black 55%, transparent);
+}
+
+/* The page is a wall of tiles: grout lines, a dot in a ring at each tile's center and a
+   medallion where four tiles meet. All in a faint cobalt, and still while the content scrolls
+   over it. */
+:root[data-style='azulejo'] body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-text);
+  background:
+    radial-gradient(
+        circle,
+        var(--tile-motif) 0 2.5px,
+        transparent 3px 10px,
+        var(--tile-motif) 10.5px 11.5px,
+        transparent 12px
+      )
+      0 0 / var(--tile-size) var(--tile-size),
+    radial-gradient(circle, var(--tile-motif) 0 7px, transparent 7.5px)
+      calc(var(--tile-size) / 2) calc(var(--tile-size) / 2) / var(--tile-size) var(--tile-size),
+    linear-gradient(to right, var(--tile-grout) 1px, transparent 1px) 0 0 / var(--tile-size)
+      var(--tile-size),
+    linear-gradient(to bottom, var(--tile-grout) 1px, transparent 1px) 0 0 / var(--tile-size)
+      var(--tile-size),
+    var(--color-page);
+  background-attachment: fixed;
+  accent-color: var(--color-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+:root[data-style='azulejo'] ::selection {
+  background: color-mix(in srgb, var(--palette-peach) 35%, transparent);
+}
+
+/* Titles as a street-name plaque: serif lettering on white glaze inside a double cobalt
+   frame, as wide as the words. */
+:root[data-style='azulejo'] h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: fit-content;
+  margin: 0.25rem 0 1.4rem;
+  padding: 0.35rem 1.1rem 0.35rem 0.5rem;
+  border: 4px double var(--color-primary);
+  border-radius: var(--radius-md);
+  color: var(--color-primary-strong);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-soft);
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.2;
+}
