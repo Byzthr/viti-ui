@@ -1,0 +1,153 @@
+/*
+ * Look "Señalética": airport and road wayfinding. A pale concrete page, graphite plates with
+ * yellow lettering, DIN type, and the current section lit as a yellow "you are here" sign. It
+ * only applies while <html> has data-style="signage" (see vUseLook); everything it does not set
+ * comes from style.css. Its rules beat style.css's by being more specific or by coming after
+ * it, so it is imported after it in main.ts.
+ */
+:root[data-style='signage'] {
+  /* Palette: the colors a sign may use. Graphite for the plates and the text, concrete for the
+     page, road-sign blue, emergency-exit green for what is done and amber for what is
+     happening now. The yellow of the lettering is its own role. */
+  --palette-ink: #1c1d20;
+  --palette-haze: #e3e3de;
+  --palette-iris: #1b4f9c;
+  --palette-mint: #0b7a3e;
+  --palette-peach: #b87d00;
+  --sign-yellow: #ffcd00;
+  --sign-plate: var(--palette-ink);
+
+  /* Base colors. Actions are graphite plates with yellow lettering. */
+  --color-page: var(--palette-haze);
+  --color-surface: #f8f8f5;
+  --color-text: var(--palette-ink);
+  --color-primary: var(--palette-ink);
+  --color-primary-strong: color-mix(in srgb, var(--palette-ink) 70%, black);
+  --color-on-primary: var(--sign-yellow);
+  --color-danger: #d7261e;
+
+  /* Hover and selection light things up in sign yellow; focus is a graphite line inside a
+     yellow ring. */
+  --color-hover: color-mix(in srgb, var(--sign-yellow) 18%, var(--color-surface));
+  --color-soft: color-mix(in srgb, var(--sign-yellow) 30%, var(--color-surface));
+  --color-soft-strong: color-mix(in srgb, var(--sign-yellow) 50%, var(--color-surface));
+  --color-soft-faint: color-mix(in srgb, var(--sign-yellow) 12%, var(--color-surface));
+  --color-border: color-mix(in srgb, var(--color-text) 22%, var(--color-surface));
+  --color-border-soft: color-mix(in srgb, var(--color-text) 12%, var(--color-surface));
+  --color-focus: var(--palette-ink);
+  --color-ring: color-mix(in srgb, var(--sign-yellow) 80%, transparent);
+  --glow-primary: color-mix(in srgb, var(--palette-ink) 22%, transparent);
+  --glow-primary-soft: color-mix(in srgb, var(--palette-ink) 10%, transparent);
+
+  /* The current section is the yellow sign that says where you are. */
+  --sidebar-active: var(--sign-yellow);
+  --sidebar-active-text: var(--palette-ink);
+  --sidebar-active-glow: color-mix(in srgb, var(--palette-ink) 14%, transparent);
+
+  /* Shape: the tight corners of a sign plate. */
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-pill: 999px;
+
+  /* Elevation: plates sit flat on the wall; only what floats casts a shadow. */
+  --shadow-soft:
+    0 0 0 1px var(--color-border-soft),
+    0 1px 1px color-mix(in srgb, var(--palette-ink) 8%, transparent);
+  --shadow-raised:
+    0 0 0 1px var(--color-border-soft),
+    0 2px 3px color-mix(in srgb, var(--palette-ink) 8%, transparent),
+    0 8px 20px color-mix(in srgb, var(--palette-ink) 10%, transparent);
+  --shadow-float:
+    0 0 0 1px var(--color-border),
+    0 4px 8px color-mix(in srgb, var(--palette-ink) 10%, transparent),
+    0 20px 44px color-mix(in srgb, var(--palette-ink) 22%, transparent);
+  --color-backdrop: color-mix(in srgb, var(--palette-ink) 50%, transparent);
+
+  /* Type: Segoe for the text; titles in Bahnschrift, Windows's DIN, the lettering of road and
+     rail signs. */
+  --font-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --font-display: Bahnschrift, 'DIN Alternate', 'Roboto Condensed', 'Arial Narrow', sans-serif;
+  --font-mono: 'Cascadia Code', ui-monospace, Consolas, monospace;
+
+  /* Space between wishlist columns, between stacked sections and above the footer. */
+  --section-gap: 1.5rem;
+}
+
+/* The same signs at night: a dark terminal hall where yellow is the accent and the plates
+   stand out a shade lighter than the wall. */
+:root[data-style='signage'][data-theme='dark'] {
+  --palette-iris: #3d7bd9;
+  --palette-mint: #2fbf6c;
+  --palette-peach: #ffcd00;
+  --sign-plate: #2e2f33;
+
+  --color-page: #18191b;
+  --color-surface: #222326;
+  --color-text: #efefe9;
+  --color-primary: var(--sign-yellow);
+  --color-primary-strong: color-mix(in srgb, var(--sign-yellow) 70%, white);
+  --color-on-primary: #18191b;
+  --color-danger: #ff5a4f;
+
+  --color-hover: color-mix(in srgb, var(--sign-yellow) 10%, var(--color-surface));
+  --color-soft: color-mix(in srgb, var(--sign-yellow) 18%, var(--color-surface));
+  --color-soft-strong: color-mix(in srgb, var(--sign-yellow) 30%, var(--color-surface));
+  --color-soft-faint: color-mix(in srgb, var(--sign-yellow) 7%, var(--color-surface));
+  --color-border: color-mix(in srgb, var(--color-text) 18%, var(--color-surface));
+  --color-border-soft: color-mix(in srgb, var(--color-text) 10%, var(--color-surface));
+  --color-focus: var(--sign-yellow);
+  --color-ring: color-mix(in srgb, var(--sign-yellow) 45%, transparent);
+  --glow-primary: color-mix(in srgb, black 40%, transparent);
+  --glow-primary-soft: color-mix(in srgb, black 20%, transparent);
+  --sidebar-active-glow: color-mix(in srgb, black 30%, transparent);
+  --sidebar-shadow: color-mix(in srgb, black 50%, transparent);
+  --console-bg: #111214;
+  --console-bar: #18191b;
+
+  --shadow-soft: 0 0 0 1px var(--color-border-soft), 0 1px 1px color-mix(in srgb, black 30%, transparent);
+  --shadow-raised:
+    0 0 0 1px var(--color-border-soft),
+    0 2px 3px color-mix(in srgb, black 25%, transparent),
+    0 8px 20px color-mix(in srgb, black 35%, transparent);
+  --shadow-float:
+    0 0 0 1px var(--color-border),
+    0 4px 8px color-mix(in srgb, black 30%, transparent),
+    0 20px 44px color-mix(in srgb, black 55%, transparent);
+  --color-backdrop: color-mix(in srgb, black 60%, transparent);
+}
+
+/* A plain concrete wall: on a sign nothing competes with the message. */
+:root[data-style='signage'] body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-text);
+  background: var(--color-page);
+  accent-color: var(--color-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+:root[data-style='signage'] ::selection {
+  color: var(--palette-ink);
+  background: var(--sign-yellow);
+}
+
+/* Titles as a sign plate: yellow DIN lettering on graphite, as wide as the words. */
+:root[data-style='signage'] h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: fit-content;
+  margin: 0.25rem 0 1.4rem;
+  padding: 0.4rem 1.1rem 0.4rem 0.45rem;
+  border-radius: var(--radius-sm);
+  color: var(--sign-yellow);
+  background: var(--sign-plate);
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+}

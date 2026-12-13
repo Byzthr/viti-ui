@@ -10,6 +10,8 @@ export const LOOKS = [
   { id: 'minimal', label: 'Minimalista', emoji: '◻︎' },
   { id: 'brutalist', label: 'Neobrutalista', emoji: '🔳︎' },
   { id: 'editorial', label: 'Revista', emoji: '📰︎' },
+  { id: 'azulejo', label: 'Azulejo', emoji: '❖︎' },
+  { id: 'signage', label: 'Señalética', emoji: '➜︎' },
 ] as const
 
 export type Look = (typeof LOOKS)[number]['id']
