@@ -1,9 +1,14 @@
 <script setup lang="ts">
+import { nextTick, onMounted, ref, watch } from 'vue'
+import { vUseCloseWatcher } from '../composables/vUseCloseWatcher'
+import { vUseCompact } from '../composables/vUseCompact'
+
 // The dialog every form of the app opens in: backdrop, title, error, the fields from the default
 // slot and the Cancel / submit buttons (Save unless submitLabel says otherwise, in the destructive
 // red when danger is set), plus Delete when the form edits something that exists.
 // Closes on Esc, on a click outside or on Cancel; the fields keep their own state.
-withDefaults(
+// On a compact screen it is a bottom sheet, which Android's back gesture closes too.
+const props = withDefaults(
   defineProps<{
     open: boolean
     title: string
@@ -18,13 +23,38 @@ withDefaults(
 const emit = defineEmits<{ close: []; submit: []; remove: [] }>()
 
 const titleId = `modal-title-${Math.random().toString(36).slice(2)}`
+
+const compact = vUseCompact()
+const dialog = ref<HTMLElement | null>(null)
+
+vUseCloseWatcher(
+  () => props.open && compact.value,
+  () => emit('close'),
+)
+
+// With an on-screen keyboard, adding starts typing at once, but editing shows what there is first:
+// the keyboard would cover it. It waits for the form's own focus, to have the last word.
+async function placeFocus() {
+  if (!props.open || !compact.value) return
+  await nextTick()
+  const focused = document.activeElement as HTMLElement | null
+  const inside = dialog.value?.contains(focused)
+  if (props.deletable) {
+    if (inside) focused?.blur()
+  } else if (!inside) {
+    dialog.value?.querySelector<HTMLElement>('input, textarea, select')?.focus()
+  }
+}
+
+watch(() => props.open, placeFocus, { flush: 'post' })
+onMounted(placeFocus)
 </script>
 
 <template>
   <Teleport to="body">
     <Transition name="modal">
       <div v-if="open" class="overlay" @click.self="emit('close')" @keydown.esc="emit('close')">
-        <div class="dialog" role="dialog" aria-modal="true" :aria-labelledby="titleId">
+        <div ref="dialog" class="dialog" role="dialog" aria-modal="true" :aria-labelledby="titleId">
           <h3 :id="titleId">{{ title }}</h3>
           <p v-if="error" class="error" role="alert">{{ error }}</p>
           <form @submit.prevent="emit('submit')">
@@ -113,10 +143,12 @@ form {
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 
-:slotted(input:hover),
-:slotted(textarea:hover),
-:slotted(select:hover) {
-  border-color: var(--color-line-hover);
+@media (hover: hover) {
+  :slotted(input:hover),
+  :slotted(textarea:hover),
+  :slotted(select:hover) {
+    border-color: var(--color-line-hover);
+  }
 }
 
 :slotted(input::placeholder),
@@ -159,10 +191,12 @@ form {
   background: transparent;
 }
 
-.delete:hover {
-  color: var(--color-on-primary);
-  background: var(--color-danger);
-  box-shadow: 0 4px 12px var(--glow-danger);
+@media (hover: hover) {
+  .delete:hover {
+    color: var(--color-on-primary);
+    background: var(--color-danger);
+    box-shadow: 0 4px 12px var(--glow-danger);
+  }
 }
 
 .delete,
@@ -181,8 +215,10 @@ form {
   background: transparent;
 }
 
-.cancel:hover {
-  background: var(--color-hover);
+@media (hover: hover) {
+  .cancel:hover {
+    background: var(--color-hover);
+  }
 }
 
 .save {
@@ -191,9 +227,11 @@ form {
   background: var(--color-primary);
 }
 
-.save:hover {
-  background: var(--color-primary-strong);
-  box-shadow: 0 4px 12px var(--glow-primary);
+@media (hover: hover) {
+  .save:hover {
+    background: var(--color-primary-strong);
+    box-shadow: 0 4px 12px var(--glow-primary);
+  }
 }
 
 .save.danger {
@@ -201,9 +239,11 @@ form {
   background: var(--color-danger);
 }
 
-.save.danger:hover {
-  background: var(--color-danger);
-  box-shadow: 0 4px 12px var(--glow-danger);
+@media (hover: hover) {
+  .save.danger:hover {
+    background: var(--color-danger);
+    box-shadow: 0 4px 12px var(--glow-danger);
+  }
 }
 
 .delete:focus-visible,
@@ -239,6 +279,82 @@ form {
 
 .modal-leave-to .dialog {
   transform: scale(0);
+}
+
+@media (max-width: 900px) {
+  .overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .dialog {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    max-width: none;
+    max-height: 90dvh;
+    padding: 1rem 0 0;
+    border-bottom: 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+
+  h3,
+  .error {
+    flex-shrink: 0;
+    margin-inline: 1rem;
+  }
+
+  h3 {
+    margin-bottom: 0.75rem;
+  }
+
+  form {
+    min-height: 0;
+    padding: 0.25rem 1rem 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* The fields scroll under the buttons, which stay in sight. */
+  .actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin: 0 -1rem;
+    padding: 0.75rem 1rem calc(1rem + env(safe-area-inset-bottom));
+    background: var(--color-surface);
+  }
+
+  .modal-enter-active,
+  .modal-leave-active {
+    transition-duration: 0.25s;
+  }
+
+  .modal-enter-active .dialog,
+  .modal-leave-active .dialog {
+    transition: transform 0.25s ease;
+  }
+
+  .modal-enter-from .dialog,
+  .modal-leave-to .dialog {
+    transform: translateY(100%);
+  }
+}
+
+@media (max-width: 900px), (hover: none) {
+  :slotted(input),
+  :slotted(textarea),
+  :slotted(select) {
+    min-height: 2.75rem;
+    font-size: 1rem;
+  }
+
+  .delete,
+  .cancel,
+  .save {
+    min-height: 2.75rem;
+    touch-action: manipulation;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

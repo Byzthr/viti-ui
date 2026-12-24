@@ -1,14 +1,18 @@
 <script setup lang="ts" generic="T extends string">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { vUseCompact } from '../composables/vUseCompact'
 import MenuList from './MenuList.vue'
+import VSheet from './VSheet.vue'
 import type { MenuItem } from './menuItem'
 
 // The three-dot menu at the top right of a list that holds its occasional actions (delete all,
-// see the deleted ones...), so they stay out of the way of the list itself.
+// see the deleted ones...), so they stay out of the way of the list itself. On a compact screen the
+// options come in a bottom sheet.
 defineProps<{ label: string; items: MenuItem<T>[] }>()
 
 const emit = defineEmits<{ select: [id: T] }>()
 
+const compact = vUseCompact()
 const open = ref(false)
 const menu = ref<HTMLElement | null>(null)
 const trigger = ref<HTMLButtonElement | null>(null)
@@ -24,7 +28,7 @@ function choose(id: T) {
 }
 
 function onDocumentClick(event: MouseEvent) {
-  if (open.value && menu.value && !menu.value.contains(event.target as Node)) {
+  if (!compact.value && open.value && menu.value && !menu.value.contains(event.target as Node)) {
     open.value = false
   }
 }
@@ -51,7 +55,10 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
         <circle cx="12" cy="19" r="1.8" />
       </svg>
     </button>
-    <MenuList v-if="open" class="options-list" :items="items" @select="choose" />
+    <VSheet v-if="compact" :open="open" :label="label" @close="open = false">
+      <MenuList :items="items" @select="choose" />
+    </VSheet>
+    <MenuList v-else-if="open" class="options-list" :items="items" @select="choose" />
   </div>
 </template>
 
@@ -78,7 +85,13 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
     background 0.15s ease;
 }
 
-.menu-trigger:hover,
+@media (hover: hover) {
+  .menu-trigger:hover {
+    color: var(--color-primary);
+    background: var(--color-soft);
+  }
+}
+
 .menu-trigger[aria-expanded='true'],
 .menu-trigger:focus-visible {
   color: var(--color-primary);
@@ -96,6 +109,14 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
 button:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
+}
+
+@media (hover: none) {
+  .menu-trigger {
+    width: 2.75rem;
+    height: 2.75rem;
+    touch-action: manipulation;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

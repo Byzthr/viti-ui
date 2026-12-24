@@ -117,6 +117,16 @@ h3 {
   touch-action: pan-y;
 }
 
+/* A menu inside is not a floating box any more: the sheet is its box. */
+.content :slotted(.menu-list) {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  animation: none;
+}
+
 .sheet-enter-active,
 .sheet-leave-active {
   transition: opacity 0.25s ease;
