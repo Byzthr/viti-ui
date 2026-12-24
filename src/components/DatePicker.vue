@@ -75,6 +75,8 @@ function moveMonth(delta: 1 | -1) {
 function onEscape(event: KeyboardEvent) {
   if (!open.value) return
   event.stopPropagation()
+  // Or the browser would go on to close the dialog behind (see vUseCloseWatcher).
+  event.preventDefault()
   close()
 }
 
@@ -187,8 +189,10 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 
-.control:hover {
-  border-color: var(--color-line-hover);
+@media (hover: hover) {
+  .control:hover {
+    border-color: var(--color-line-hover);
+  }
 }
 
 .control:focus-within {
@@ -230,9 +234,15 @@ input::placeholder {
   margin-right: 0.35rem;
 }
 
-.toggle:hover,
-.toggle[aria-expanded='true'],
-.nav:hover {
+@media (hover: hover) {
+  .toggle:hover,
+  .nav:hover {
+    color: var(--color-primary);
+    background: var(--color-soft);
+  }
+}
+
+.toggle[aria-expanded='true'] {
   color: var(--color-primary);
   background: var(--color-soft);
 }
@@ -299,8 +309,10 @@ input::placeholder {
   transition: background 0.15s ease, color 0.15s ease;
 }
 
-.day:hover {
-  background: var(--color-hover);
+@media (hover: hover) {
+  .day:hover {
+    background: var(--color-hover);
+  }
 }
 
 .day.today {
@@ -313,6 +325,58 @@ input::placeholder {
   font-weight: 600;
   color: var(--color-on-primary);
   background: var(--color-primary);
+}
+
+@media (max-width: 900px), (hover: none) {
+  .control {
+    height: 2.75rem;
+  }
+
+  input {
+    font-size: 1rem;
+  }
+
+  .toggle,
+  .nav {
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    touch-action: manipulation;
+  }
+
+  .toggle {
+    flex-shrink: 0;
+    margin: 0;
+  }
+}
+
+/* The calendar opens in the form instead of floating over it. If the form puts the field beside
+   another one in a grid, it takes the whole row while it is open. */
+@media (max-width: 900px) {
+  .date-picker:has(.panel) {
+    grid-column: 1 / -1;
+  }
+
+  .panel {
+    position: static;
+    width: 100%;
+    margin-top: 0.5rem;
+    padding: 0.5rem;
+    box-shadow: none;
+  }
+
+  .day {
+    justify-self: center;
+    aspect-ratio: auto;
+    width: 100%;
+    max-width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    font-size: 0.95rem;
+    touch-action: manipulation;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

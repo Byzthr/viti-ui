@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { openContextMenu } from '../composables/vUseContextMenu'
 import { MENU_ICONS, type MenuItem } from './menuItem'
 
@@ -56,8 +56,15 @@ const vFocus = {
   },
 }
 
+// A finger has no double click to edit with: a tap on the text does it, and only the check toggles.
+const isTap = (event: MouseEvent) => (event as PointerEvent).pointerType === 'touch'
+
 // A single click on the text toggles the item, but waits briefly so a double click can edit instead.
-function onTextClick() {
+function onTextClick(event: MouseEvent) {
+  if (isTap(event) && (props.editable || props.openable)) {
+    startEdit()
+    return
+  }
   window.clearTimeout(clickTimer)
   clickTimer = window.setTimeout(() => emit('toggle'), DOUBLE_CLICK_MS)
 }
@@ -85,10 +92,9 @@ function commitEdit() {
 
 type MenuAction = 'toggle' | 'edit' | 'up' | 'down' | 'remove' | 'restore'
 
-// A right click offers what the item can already do, so only the actions it has turned on.
-function onContextMenu(event: MouseEvent) {
-  if (editing.value) return
-  const items: MenuItem<MenuAction>[] = props.deleted
+// What the item can already do: only the actions it has turned on.
+const menuItems = computed<MenuItem<MenuAction>[]>(() =>
+  props.deleted
     ? [{ id: 'restore', label: 'Recuperar', icon: MENU_ICONS.restore }]
     : [
         ...(props.checkable
@@ -112,8 +118,13 @@ function onContextMenu(event: MouseEvent) {
         ...(props.removable
           ? [{ id: 'remove' as const, label: 'Eliminar', icon: MENU_ICONS.remove, danger: true }]
           : []),
-      ]
-  openContextMenu(event, items, (id) => {
+      ],
+)
+
+// Opened with a right click, a long press or, on touch screens, the three-dot button.
+function onContextMenu(event: MouseEvent) {
+  if (editing.value) return
+  openContextMenu(event, menuItems.value, (id) => {
     if (id === 'edit') startEdit()
     else if (id === 'up' || id === 'down') emit('move', id)
     else if (id === 'toggle') emit('toggle')
@@ -210,6 +221,7 @@ function onHandleDown(event: PointerEvent) {
           :class="{ editable: editable || openable }"
           :title="editable || openable ? 'Doble clic para editar' : undefined"
           :tabindex="editable || openable ? 0 : undefined"
+          @click="isTap($event) && startEdit()"
           @dblclick.prevent="startEdit"
           @keydown.enter.prevent="startEdit"
           >{{ text }}</span
@@ -230,6 +242,21 @@ function onHandleDown(event: PointerEvent) {
           <path d="M8 6V4h8v2" />
           <path d="M19 6l-1 14H6L5 6" />
           <path d="M10 11v6M14 11v6" />
+        </svg>
+      </button>
+
+      <button
+        v-if="menuItems.length"
+        type="button"
+        class="action more"
+        aria-haspopup="menu"
+        :aria-label="`Opciones de ${noun()}: ${text}`"
+        @click="onContextMenu"
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+          <circle cx="12" cy="5" r="1.8" />
+          <circle cx="12" cy="12" r="1.8" />
+          <circle cx="12" cy="19" r="1.8" />
         </svg>
       </button>
     </template>
@@ -271,10 +298,12 @@ function onHandleDown(event: PointerEvent) {
   --glow: var(--status-deleted-glow);
 }
 
-.vitem:hover {
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--color-border-soft));
-  background: var(--tint-hover);
-  box-shadow: 0 4px 14px var(--glow);
+@media (hover: hover) {
+  .vitem:hover {
+    border-color: color-mix(in srgb, var(--accent) 35%, var(--color-border-soft));
+    background: var(--tint-hover);
+    box-shadow: 0 4px 14px var(--glow);
+  }
 }
 
 .vitem:focus-within {
@@ -374,14 +403,25 @@ label.done span {
   transition: opacity 0.2s ease, color 0.2s ease, background 0.2s ease;
 }
 
-.vitem:hover .handle,
-.vitem:hover .delete,
+@media (hover: hover) {
+  .vitem:hover .handle,
+  .vitem:hover .delete {
+    opacity: 1;
+  }
+}
+
 .handle:focus-visible,
 .delete:focus-visible {
   opacity: 1;
 }
 
-.handle:hover,
+@media (hover: hover) {
+  .handle:hover {
+    color: var(--color-primary);
+    background: var(--color-soft);
+  }
+}
+
 .handle:focus-visible {
   color: var(--color-primary);
   background: var(--color-soft);
@@ -406,25 +446,88 @@ label.done span {
   opacity: 0;
 }
 
+.more {
+  display: none;
+}
+
 .action:active {
   transform: scale(0.96);
 }
 
-.delete:hover {
-  color: var(--color-danger);
-  background: var(--color-danger-soft);
-  transform: scale(1.15);
+@media (hover: hover) {
+  .delete:hover {
+    color: var(--color-danger);
+    background: var(--color-danger-soft);
+    transform: scale(1.15);
+  }
 }
 
-.restore:hover {
-  color: var(--color-primary);
-  background: var(--color-soft);
-  transform: scale(1.15);
+@media (hover: hover) {
+  .restore:hover {
+    color: var(--color-primary);
+    background: var(--color-soft);
+    transform: scale(1.15);
+  }
 }
 
 .action:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
+}
+
+@media (hover: none) {
+  .vitem {
+    padding-right: 0;
+  }
+
+  .handle,
+  .more,
+  .restore {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: 0;
+    padding: 0;
+  }
+
+  .handle {
+    opacity: 1;
+  }
+
+  .delete {
+    display: none;
+  }
+
+  .action {
+    touch-action: manipulation;
+  }
+
+  /* The check's area is all that is left of the text, which starts 2.75rem (44px) in; the text
+     fills the rest of the label, so a tap beside a letter does not toggle the item. */
+  label {
+    gap: 0;
+    min-height: 2.75rem;
+    padding: 0;
+  }
+
+  label input[type='checkbox'] {
+    flex-shrink: 0;
+    margin: 0 calc((2.75rem - 1.05rem) / 2);
+  }
+
+  label .text {
+    padding: 0.7rem 0.5rem 0.7rem 0;
+  }
+
+  .edit-input {
+    min-height: 2.25rem;
+    margin: 0.25rem 0.5rem 0.25rem 0;
+    font-size: 1rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

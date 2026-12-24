@@ -18,6 +18,7 @@ const emit = defineEmits<{ select: [id: T] }>()
 const orientation = computed(() => (props.variant === 'vertical' ? 'vertical' : 'horizontal'))
 const activeIndex = computed(() => props.modes.findIndex((mode) => mode.id === props.active))
 
+const strip = ref<HTMLElement | null>(null)
 const tabRefs = ref<(HTMLButtonElement | null)[]>([])
 // The pill's position and width, read off the active tab's own box so it works for any label
 // length without hardcoding sizes.
@@ -28,7 +29,17 @@ function updateMarker() {
   if (el) marker.value = { left: el.offsetLeft, width: el.offsetWidth }
 }
 
-onMounted(updateMarker)
+// Scrolls the strip only: `scrollIntoView` would move the page as well when it is off screen.
+function centerActive() {
+  const el = tabRefs.value[activeIndex.value]
+  if (!strip.value || !el) return
+  strip.value.scrollLeft = el.offsetLeft - (strip.value.clientWidth - el.offsetWidth) / 2
+}
+
+onMounted(() => {
+  updateMarker()
+  centerActive()
+})
 watch(
   () => props.active,
   () =>
@@ -51,6 +62,7 @@ function onKeydown(event: KeyboardEvent) {
 
 <template>
   <div
+    ref="strip"
     class="view-switcher"
     :class="variant"
     role="tablist"
@@ -103,8 +115,10 @@ function onKeydown(event: KeyboardEvent) {
     background-color 0.15s ease;
 }
 
-.view-switcher button:hover {
-  color: var(--color-text);
+@media (hover: hover) {
+  .view-switcher button:hover {
+    color: var(--color-text);
+  }
 }
 
 .view-switcher button.active {
@@ -173,8 +187,10 @@ function onKeydown(event: KeyboardEvent) {
   white-space: nowrap;
 }
 
-.tabs button:hover:not(.active) {
-  background: var(--color-hover);
+@media (hover: hover) {
+  .tabs button:hover:not(.active) {
+    background: var(--color-hover);
+  }
 }
 
 .tabs button.active {
@@ -202,13 +218,42 @@ function onKeydown(event: KeyboardEvent) {
   text-align: left;
 }
 
-.vertical button:hover:not(.active) {
-  background: var(--color-hover);
+@media (hover: hover) {
+  .vertical button:hover:not(.active) {
+    background: var(--color-hover);
+  }
 }
 
 .vertical button.active {
   border-left-color: var(--color-primary);
   background: var(--color-soft);
+}
+
+/* A pill that does not fit scrolls sideways inside its track. */
+@media (max-width: 900px), (hover: none) {
+  .pill {
+    box-sizing: border-box;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .pill button {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .pill button:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+@media (hover: none) {
+  .view-switcher button {
+    min-height: 2.75rem;
+    touch-action: manipulation;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
