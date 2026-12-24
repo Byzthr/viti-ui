@@ -110,8 +110,11 @@ h3 {
   color: var(--color-text);
 }
 
+/* Reaches the sheet's edges, so it does not clip the outline or shadow of what it holds. */
 .content {
   min-height: 0;
+  margin: 0 -1rem;
+  padding: 0 1rem;
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
