@@ -1,12 +1,36 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { fitInViewport, vUseContextMenu } from '../composables/vUseContextMenu'
+import { vUseCompact } from '../composables/vUseCompact'
+import {
+  commitContextMenu,
+  dropContextMenu,
+  fitInViewport,
+  liftContextMenu,
+  vUseContextMenu,
+} from '../composables/vUseContextMenu'
+import { vUseLongPress } from '../composables/vUseLongPress'
 import MenuList from './MenuList.vue'
+import VSheet from './VSheet.vue'
 
 // The app's right-click menu, mounted once in `App.vue`; features open it with `openContextMenu`.
 // It opens at the pointer, kept inside the window, and closes with Esc, a click elsewhere, a
-// scroll or when the window changes size.
+// scroll or when the window changes size. On a compact screen it is a bottom sheet instead. A long
+// press with a finger opens it too, on release.
 const { current, close } = vUseContextMenu()
+const compact = vUseCompact()
+
+const longPress = vUseLongPress({
+  lift: (target, x, y) =>
+    // Holding an option of a menu for long still chooses it.
+    !isDragging() && !target.closest('[role="menu"]') && liftContextMenu(target, x, y),
+  // A drag starts with less movement than the one that drops the press.
+  commit: () => (isDragging() ? dropContextMenu() : commitContextMenu()),
+  drop: dropContextMenu,
+})
+
+function isDragging() {
+  return document.body.classList.contains('is-dragging')
+}
 
 // MenuList is generic, so `InstanceType` cannot describe it: this is what it exposes.
 const menu = ref<{ focusFirst: () => void; el: HTMLElement | null } | null>(null)
@@ -22,6 +46,10 @@ watch(current, async (open) => {
   await nextTick()
   const el = menu.value?.el
   if (!el) return
+  if (compact.value) {
+    menu.value?.focusFirst()
+    return
+  }
   position.value = fitInViewport(
     open.x,
     open.y,
@@ -33,6 +61,8 @@ watch(current, async (open) => {
   measured.value = true
   menu.value?.focusFirst()
 })
+
+watch(compact, close)
 
 function dismiss() {
   const returnFocus = current.value?.returnFocus
@@ -46,35 +76,47 @@ function choose(id: string) {
   open?.select(id)
 }
 
+// The sheet closes itself with a tap outside, and nothing can move under it.
+function closeUnlessSheet() {
+  if (!compact.value) close()
+}
+
 function onPointerDown(event: PointerEvent) {
-  if (current.value && !menu.value?.el?.contains(event.target as Node)) close()
+  if (!compact.value && current.value && !menu.value?.el?.contains(event.target as Node)) close()
 }
 
 function onKeyDown(event: KeyboardEvent) {
   if (current.value && event.key === 'Escape') dismiss()
 }
 
+const pressHandlers = Object.entries(longPress) as [string, EventListener][]
+
 // Capture, so a scroll inside any panel (not only the page's) closes it too.
 onMounted(() => {
+  for (const [type, handler] of pressHandlers) document.addEventListener(type, handler, true)
   document.addEventListener('pointerdown', onPointerDown, true)
   document.addEventListener('keydown', onKeyDown)
-  window.addEventListener('scroll', close, true)
-  window.addEventListener('resize', close)
-  window.addEventListener('blur', close)
+  window.addEventListener('scroll', closeUnlessSheet, true)
+  window.addEventListener('resize', closeUnlessSheet)
+  window.addEventListener('blur', closeUnlessSheet)
 })
 
 onBeforeUnmount(() => {
+  for (const [type, handler] of pressHandlers) document.removeEventListener(type, handler, true)
   document.removeEventListener('pointerdown', onPointerDown, true)
   document.removeEventListener('keydown', onKeyDown)
-  window.removeEventListener('scroll', close, true)
-  window.removeEventListener('resize', close)
-  window.removeEventListener('blur', close)
+  window.removeEventListener('scroll', closeUnlessSheet, true)
+  window.removeEventListener('resize', closeUnlessSheet)
+  window.removeEventListener('blur', closeUnlessSheet)
 })
 </script>
 
 <template>
+  <VSheet v-if="compact" :open="current !== null" label="Opciones" @close="dismiss">
+    <MenuList v-if="current" ref="menu" :items="current.items" @select="choose" />
+  </VSheet>
   <MenuList
-    v-if="current"
+    v-else-if="current"
     ref="menu"
     class="context-menu"
     :class="{ measured }"

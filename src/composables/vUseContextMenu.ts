@@ -14,6 +14,10 @@ export interface OpenContextMenu {
 // one replaces whatever menu was open.
 const current = shallowRef<OpenContextMenu | null>(null)
 
+// A long press asks for the menu while the finger is still down and shows it on release.
+let lifting = false
+let pending: OpenContextMenu | null = null
+
 // The minimal shape of the browser's `contextmenu` event this needs, so tests can fake it.
 type ContextEvent = Pick<MouseEvent, 'clientX' | 'clientY' | 'defaultPrevented' | 'preventDefault'> & {
   target: EventTarget | null
@@ -21,7 +25,7 @@ type ContextEvent = Pick<MouseEvent, 'clientX' | 'clientY' | 'defaultPrevented' 
 }
 
 // Text fields keep the browser's own menu, with cut, copy and paste.
-const TEXT_FIELD = 'input, textarea, select, [contenteditable="true"]'
+export const TEXT_FIELD = 'input, textarea, select, [contenteditable="true"]'
 
 /**
  * Shows the app's menu where the right click was, instead of the browser's. The innermost element
@@ -47,7 +51,7 @@ export function openContextMenu<T extends string>(
     y = rect.top + rect.height / 2
   }
 
-  current.value = {
+  const menu: OpenContextMenu = {
     x,
     y,
     items,
@@ -57,6 +61,38 @@ export function openContextMenu<T extends string>(
     },
     returnFocus: typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null),
   }
+  if (lifting) pending = menu
+  else current.value = menu
+}
+
+/**
+ * Asks whatever is under a long press for its menu, as a right click there would, but holds it
+ * until `commitContextMenu`. Returns whether something answered.
+ */
+export function liftContextMenu(target: Element, x: number, y: number): boolean {
+  const event = new MouseEvent('contextmenu', {
+    bubbles: true,
+    cancelable: true,
+    clientX: x,
+    clientY: y,
+  })
+  pending = null
+  lifting = true
+  try {
+    target.dispatchEvent(event)
+  } finally {
+    lifting = false
+  }
+  return event.defaultPrevented
+}
+
+export function commitContextMenu() {
+  if (pending) current.value = pending
+  pending = null
+}
+
+export function dropContextMenu() {
+  pending = null
 }
 
 export function closeContextMenu() {

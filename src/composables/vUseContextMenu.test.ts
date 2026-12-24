@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { closeContextMenu, fitInViewport, openContextMenu, vUseContextMenu } from './vUseContextMenu'
+import {
+  closeContextMenu,
+  commitContextMenu,
+  dropContextMenu,
+  fitInViewport,
+  liftContextMenu,
+  openContextMenu,
+  vUseContextMenu,
+} from './vUseContextMenu'
 
 function fakeEvent(options: { x?: number; y?: number; prevented?: boolean; inTextField?: boolean } = {}) {
   const event = {
@@ -20,7 +28,11 @@ const items = [
   { id: 'remove' as const, label: 'Eliminar', disabled: true },
 ]
 
-afterEach(closeContextMenu)
+afterEach(() => {
+  closeContextMenu()
+  dropContextMenu()
+  vi.unstubAllGlobals()
+})
 
 describe('openContextMenu', () => {
   it('opens at the pointer instead of the browser menu', () => {
@@ -61,6 +73,56 @@ describe('openContextMenu', () => {
     select('edit')
     expect(onSelect).toHaveBeenCalledTimes(1)
     expect(onSelect).toHaveBeenCalledWith('edit')
+  })
+})
+
+describe('long press', () => {
+  // Node has no MouseEvent.
+  class FakeMouseEvent extends Event {
+    clientX: number
+    clientY: number
+    constructor(type: string, init: MouseEventInit) {
+      super(type, init)
+      this.clientX = init.clientX ?? 0
+      this.clientY = init.clientY ?? 0
+    }
+  }
+
+  function pressable(withMenu = true) {
+    vi.stubGlobal('MouseEvent', FakeMouseEvent)
+    const target = new EventTarget()
+    if (withMenu) {
+      target.addEventListener('contextmenu', (event) =>
+        openContextMenu(event as MouseEvent, items, () => {}),
+      )
+    }
+    return target as Element
+  }
+
+  it('holds the menu of a long press until release', () => {
+    const { current } = vUseContextMenu()
+    expect(liftContextMenu(pressable(), 30, 50)).toBe(true)
+    expect(current.value).toBeNull()
+    commitContextMenu()
+    expect(current.value).toMatchObject({ x: 30, y: 50, items })
+  })
+
+  it('forgets the menu when the press is dropped', () => {
+    liftContextMenu(pressable(), 30, 50)
+    dropContextMenu()
+    commitContextMenu()
+    expect(vUseContextMenu().current.value).toBeNull()
+  })
+
+  it('is not taken where there is no menu', () => {
+    expect(liftContextMenu(pressable(false), 30, 50)).toBe(false)
+  })
+
+  it('leaves the right click as it was afterwards', () => {
+    liftContextMenu(pressable(), 30, 50)
+    dropContextMenu()
+    openContextMenu(fakeEvent(), items, () => {})
+    expect(vUseContextMenu().current.value).toMatchObject({ x: 100, y: 200 })
   })
 })
 
