@@ -10,7 +10,20 @@ async function render(props: Record<string, unknown> = {}): Promise<string> {
   return ctx.teleports?.body ?? ''
 }
 
+// Scoped style ids and the random title id say nothing about the markup.
+function plain(html: string): string {
+  return html
+    .replace(/ data-v-[\w-]+/g, '')
+    .replace(/modal-title-\w+/g, 'TITLE')
+    .replace(/<!--.*?-->/g, '')
+    .trim()
+}
+
 describe('ModalDialog', () => {
+  it('keeps its markup', async () => {
+    expect(plain(await render({ error: 'Error', deletable: true }))).toMatchInlineSnapshot(`"<div class="overlay"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="TITLE"><h3 id="TITLE">Title</h3><p class="error" role="alert">Error</p><form><div class="actions"><button type="button" class="delete"> Eliminar </button><button type="button" class="cancel">Cancelar</button><button type="submit" class="save">Guardar</button></div></form></div></div>"`)
+  })
+
   it('renders "Guardar" by default', async () => {
     const html = await render()
     expect(html).toContain('Guardar</button>')

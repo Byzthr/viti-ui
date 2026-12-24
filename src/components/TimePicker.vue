@@ -87,6 +87,8 @@ function nudge(direction: 1 | -1) {
 function onEscape(event: KeyboardEvent) {
   if (!open.value) return
   event.stopPropagation()
+  // Or the browser would go on to close the dialog behind (see vUseCloseWatcher).
+  event.preventDefault()
   closeAndFocus()
 }
 
@@ -210,8 +212,10 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
   color: var(--color-text-faint);
 }
 
-.trigger:hover {
-  border-color: var(--color-line-hover);
+@media (hover: hover) {
+  .trigger:hover {
+    border-color: var(--color-line-hover);
+  }
 }
 
 .trigger:focus-visible,
@@ -260,8 +264,10 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
   transition: background 0.2s ease, color 0.2s ease;
 }
 
-.part:hover {
-  background: var(--color-hover);
+@media (hover: hover) {
+  .part:hover {
+    background: var(--color-hover);
+  }
 }
 
 .part.active {
@@ -320,6 +326,39 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
 .number.selected {
   font-weight: 600;
   fill: var(--color-on-primary);
+}
+
+@media (max-width: 900px), (hover: none) {
+  .trigger {
+    height: 2.75rem;
+  }
+
+  .part {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    touch-action: manipulation;
+  }
+}
+
+/* The clock opens in the form instead of floating over it. If the form puts the field beside
+   another one in a grid, it takes the whole row while it is open. */
+@media (max-width: 900px) {
+  .time-picker:has(.panel) {
+    grid-column: 1 / -1;
+  }
+
+  .panel {
+    position: static;
+    width: 100%;
+    margin-top: 0.5rem;
+    box-shadow: none;
+    transform: none;
+  }
+
+  .dial {
+    max-width: 18rem;
+    margin: 0 auto;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

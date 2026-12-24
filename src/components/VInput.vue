@@ -23,7 +23,13 @@ function submit() {
 
 <template>
   <form class="vinput" :class="{ large }" @submit.prevent="submit">
-    <input v-model="text" type="text" :placeholder="placeholder" :aria-label="placeholder" />
+    <input
+      v-model="text"
+      type="text"
+      enterkeyhint="done"
+      :placeholder="placeholder"
+      :aria-label="placeholder"
+    />
     <button type="submit" :aria-label="placeholder">
       <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
         <path d="M12 5v14M5 12h14" />
@@ -64,8 +70,10 @@ function submit() {
   color: var(--color-text-faint);
 }
 
-.vinput input:hover {
-  border-color: var(--color-border);
+@media (hover: hover) {
+  .vinput input:hover {
+    border-color: var(--color-border);
+  }
 }
 
 .vinput input:focus {
@@ -93,9 +101,11 @@ function submit() {
     background 0.15s ease;
 }
 
-.vinput button:hover {
-  background: var(--color-primary-strong);
-  box-shadow: 0 6px 18px var(--glow-primary);
+@media (hover: hover) {
+  .vinput button:hover {
+    background: var(--color-primary-strong);
+    box-shadow: 0 6px 18px var(--glow-primary);
+  }
 }
 
 .vinput button:active {

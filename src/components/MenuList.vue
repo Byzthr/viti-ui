@@ -113,7 +113,12 @@ defineExpose({ focusFirst, el: list })
   color: inherit;
 }
 
-.menu-item:hover:not(:disabled),
+@media (hover: hover) {
+  .menu-item:hover:not(:disabled) {
+    background: var(--color-hover);
+  }
+}
+
 .menu-item:focus-visible {
   background: var(--color-hover);
 }
@@ -122,7 +127,12 @@ defineExpose({ focusFirst, el: list })
   color: var(--color-danger-text);
 }
 
-.menu-item.danger:hover:not(:disabled),
+@media (hover: hover) {
+  .menu-item.danger:hover:not(:disabled) {
+    background: var(--color-danger-soft);
+  }
+}
+
 .menu-item.danger:focus-visible {
   background: var(--color-danger-soft);
 }

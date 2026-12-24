@@ -62,8 +62,10 @@ const { theme, toggle } = vUseTheme()
   cursor: pointer;
 }
 
-.theme-toggle:hover .track {
-  border-color: var(--color-border);
+@media (hover: hover) {
+  .theme-toggle:hover .track {
+    border-color: var(--color-border);
+  }
 }
 
 .theme-toggle:focus-visible {
@@ -123,6 +125,16 @@ const { theme, toggle } = vUseTheme()
 
 .icon.active {
   color: var(--color-primary);
+}
+
+@media (hover: none) {
+  .theme-toggle {
+    align-items: center;
+    justify-content: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    touch-action: manipulation;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
